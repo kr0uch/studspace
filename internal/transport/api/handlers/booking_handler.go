@@ -76,14 +76,15 @@ func (c *BookingController) CreateBookingHandler(w http.ResponseWriter, r *http.
 
 	now := time.Now()
 	booking, err := c.bookingService.CreateBooking(r.Context(), *user, dto.CreateBooking{
-		FirstName:   in.FirstName,
-		LastName:    in.LastName,
-		SpaceID:     in.SpaceID,
-		StartsAt:    in.StartsAt,
-		EndsAt:      in.EndsAt,
-		Title:       in.Title,
-		Purpose:     in.Purpose,
-		PeopleCount: in.PeopleCount,
+		FirstName:    in.FirstName,
+		LastName:     in.LastName,
+		SpaceID:      in.SpaceID,
+		StartsAt:     in.StartsAt,
+		EndsAt:       in.EndsAt,
+		Title:        in.Title,
+		Purpose:      in.Purpose,
+		PeopleCount:  in.PeopleCount,
+		StudentGroup: in.StudentGroup,
 	}, now)
 	if err != nil {
 		return err

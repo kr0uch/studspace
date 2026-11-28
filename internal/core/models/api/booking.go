@@ -19,6 +19,8 @@ type CreateBookingRequest struct {
 	EndsAt      time.Time `json:"ends_at"`
 	Purpose     string    `json:"purpose"`
 	PeopleCount int       `json:"people_count"`
+	// Учебная группа, обязательное поле, от 1 до 100 символов.
+	StudentGroup string `json:"student_group" binding:"required" minLength:"1" maxLength:"100"`
 }
 
 type RescheduleBookingRequest struct {
@@ -61,6 +63,7 @@ type Booking struct {
 	LastName          string                   `json:"last_name"`
 	Patronymic        null.String              `json:"patronymic" swaggertype:"string"`
 	Occupation        null.String              `json:"occupation" swaggertype:"string"`
+	StudentGroup      string                   `json:"student_group"`
 	Title             string                   `json:"title"`
 	StartsAt          time.Time                `json:"starts_at"`
 	EndsAt            time.Time                `json:"ends_at"`
@@ -103,6 +106,7 @@ func NewBooking(in entities.Booking, space *entities.Space, decidedBy *entities.
 		LastName:          in.LastName,
 		Patronymic:        in.Patronymic,
 		Occupation:        in.Occupation,
+		StudentGroup:      in.StudentGroup,
 		Title:             in.Title,
 		StartsAt:          in.StartsAt,
 		EndsAt:            in.EndsAt,

@@ -52,13 +52,13 @@ func TestBookingService_CreateBookingApplicantName(t *testing.T) {
 				expected := entities.Booking{
 					UserID: actor.UserID, SpaceID: hall.SpaceID,
 					FirstName: tt.wantFirst, LastName: tt.wantLast,
-					Patronymic: actor.Patronymic, Occupation: actor.Occupation,
+					Patronymic: actor.Patronymic, Occupation: actor.Occupation, StudentGroup: "ИКБО-01-26",
 					Title: "Учёба", Purpose: "Для команды", PeopleCount: 2,
 					StartsAt: starts, EndsAt: ends,
 				}
 				bookings.On("CreateBooking", ctx, expected).Return(&expected, nil)
 			}
-			got, err := NewBookingService(bookings, spaces, users, new(mockNotifyRepository)).CreateBooking(ctx, actor, dto.CreateBooking{
+			got, err := NewBookingService(bookings, spaces, users, new(mockNotifyRepository)).CreateBooking(ctx, actor, dto.CreateBooking{StudentGroup: "ИКБО-01-26",
 				SpaceID: hall.SpaceID, StartsAt: starts, EndsAt: ends,
 				Title: "Учёба", Purpose: "Для команды", PeopleCount: 2,
 				FirstName: tt.first, LastName: tt.last,
@@ -155,7 +155,7 @@ func TestBookingService_CreateBooking(t *testing.T) {
 			tt.mockBehavior(spaces, bookings)
 
 			got, err := NewBookingService(bookings, spaces, new(mockUserRepository), new(mockNotifyRepository)).
-				CreateBooking(ctx, actor, dto.CreateBooking{
+				CreateBooking(ctx, actor, dto.CreateBooking{StudentGroup: "ИКБО-01-26",
 					SpaceID: hall.SpaceID, StartsAt: starts, EndsAt: ends, Title: "Учёба", Purpose: "учёба", PeopleCount: tt.people,
 				}, now)
 			if tt.expectedError != nil {
@@ -430,4 +430,37 @@ func TestBookingService_RejectBooking(t *testing.T) {
 			RejectBooking(ctx, testAdmin(), 10, entities.RejectReason{Text: "  "}, now)
 		assert.ErrorIs(t, err, errors.ErrValidation)
 	})
+}
+
+func TestBookingService_StudentGroup(t *testing.T) {
+	for _, group := range []string{"", " \t\n", "  ИКБО-01-26  ", strings.Repeat("Я", 100), strings.Repeat("Я", 101)} {
+		t.Run(group, func(t *testing.T) {
+			ctx := context.Background()
+			now := time.Date(2026, 11, 1, 10, 0, 0, 0, time.UTC)
+			starts, ends := tomorrowSlot(now)
+			actor, hall := testStudent(), testHall()
+			trimmed := strings.TrimSpace(group)
+			invalid := trimmed == "" || group == strings.Repeat("Я", 101)
+			bookings, spaces := new(mockBookingRepository), new(mockSpaceRepository)
+			if !invalid {
+				spaces.On("GetSpaceByID", ctx, hall.SpaceID).Return(&hall, nil)
+				bookings.On("CountPendingBookingsByUser", ctx, actor.UserID, now).Return(0, nil)
+				bookings.On("ListOverlappingBookings", ctx, hall.SpaceID, starts, ends, (*int64)(nil)).Return([]entities.Booking{}, nil)
+				bookings.On("CreateBooking", ctx, mock.MatchedBy(func(b entities.Booking) bool { return b.StudentGroup == trimmed })).Return(&entities.Booking{StudentGroup: trimmed}, nil)
+			}
+			got, err := NewBookingService(bookings, spaces, new(mockUserRepository), new(mockNotifyRepository)).CreateBooking(ctx, actor, dto.CreateBooking{
+				SpaceID: hall.SpaceID, StartsAt: starts, EndsAt: ends, Title: "Учёба", Purpose: "учёба", PeopleCount: 2, StudentGroup: group,
+			}, now)
+			if invalid {
+				require.ErrorIs(t, err, errors.ErrValidation)
+				assert.Nil(t, got)
+				assert.Contains(t, errors.ParseHttpError(err).Details.(errors.ValidationDetails).Fields, "student_group")
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, trimmed, got.StudentGroup)
+			}
+			bookings.AssertExpectations(t)
+			spaces.AssertExpectations(t)
+		})
+	}
 }

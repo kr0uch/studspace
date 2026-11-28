@@ -34,6 +34,7 @@ func (r *BookingRepository) CreateBooking(ctx context.Context, booking entities.
 		booking.EndsAt,
 		booking.Purpose,
 		booking.PeopleCount,
+		booking.StudentGroup,
 	)
 	if err != nil {
 		return nil, err

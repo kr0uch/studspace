@@ -1291,6 +1291,9 @@ const docTemplate = `{
                 "status": {
                     "$ref": "#/definitions/entities.BookingStatus"
                 },
+                "student_group": {
+                    "type": "string"
+                },
                 "title": {
                     "type": "string"
                 },
@@ -1400,6 +1403,9 @@ const docTemplate = `{
                 },
                 "status": {
                     "$ref": "#/definitions/entities.BookingStatus"
+                },
+                "student_group": {
+                    "type": "string"
                 },
                 "title": {
                     "type": "string"
@@ -1511,6 +1517,9 @@ const docTemplate = `{
         },
         "api.CreateBookingRequest": {
             "type": "object",
+            "required": [
+                "student_group"
+            ],
             "properties": {
                 "ends_at": {
                     "type": "string"
@@ -1534,6 +1543,12 @@ const docTemplate = `{
                 },
                 "starts_at": {
                     "type": "string"
+                },
+                "student_group": {
+                    "description": "Учебная группа, обязательное поле, от 1 до 100 символов.",
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 1
                 },
                 "title": {
                     "type": "string"
