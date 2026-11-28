@@ -76,6 +76,10 @@ func (s *BookingService) CreateBooking(ctx context.Context, actor entities.User,
 			fields[field.name] = "не больше 100 символов"
 		}
 	}
+	in.StudentGroup = strings.TrimSpace(in.StudentGroup)
+	if n := utf8.RuneCountInString(in.StudentGroup); n < 1 || n > 100 {
+		fields["student_group"] = "от 1 до 100 символов"
+	}
 	if len(fields) > 0 {
 		return nil, errors.Validation(fields)
 	}
@@ -107,17 +111,18 @@ func (s *BookingService) CreateBooking(ctx context.Context, actor entities.User,
 	}
 
 	return s.bookings.CreateBooking(ctx, entities.Booking{
-		UserID:      actor.UserID,
-		SpaceID:     in.SpaceID,
-		FirstName:   firstName,
-		LastName:    lastName,
-		Patronymic:  actor.Patronymic,
-		Occupation:  actor.Occupation,
-		Title:       in.Title,
-		StartsAt:    in.StartsAt,
-		EndsAt:      in.EndsAt,
-		Purpose:     in.Purpose,
-		PeopleCount: in.PeopleCount,
+		UserID:       actor.UserID,
+		SpaceID:      in.SpaceID,
+		FirstName:    firstName,
+		LastName:     lastName,
+		Patronymic:   actor.Patronymic,
+		Occupation:   actor.Occupation,
+		StudentGroup: in.StudentGroup,
+		Title:        in.Title,
+		StartsAt:     in.StartsAt,
+		EndsAt:       in.EndsAt,
+		Purpose:      in.Purpose,
+		PeopleCount:  in.PeopleCount,
 	})
 }
 

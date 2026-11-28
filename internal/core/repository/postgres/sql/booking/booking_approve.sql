@@ -15,6 +15,7 @@ RETURNING
     last_name,
     patronymic,
     occupation,
+    student_group,
     title,
     starts_at,
     ends_at,

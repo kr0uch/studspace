@@ -16,6 +16,7 @@ type Booking struct {
 	LastName          string      `db:"last_name"`
 	Patronymic        null.String `db:"patronymic"`
 	Occupation        null.String `db:"occupation"`
+	StudentGroup      string      `db:"student_group"`
 	Title             string      `db:"title"`
 	StartsAt          time.Time   `db:"starts_at"`
 	EndsAt            time.Time   `db:"ends_at"`
@@ -52,6 +53,7 @@ func (b Booking) ToEntity() entities.Booking {
 		LastName:          b.LastName,
 		Patronymic:        b.Patronymic,
 		Occupation:        b.Occupation,
+		StudentGroup:      b.StudentGroup,
 		Title:             b.Title,
 		StartsAt:          b.StartsAt,
 		EndsAt:            b.EndsAt,
@@ -84,6 +86,7 @@ func BookingFromEntity(e entities.Booking) Booking {
 		LastName:          e.LastName,
 		Patronymic:        e.Patronymic,
 		Occupation:        e.Occupation,
+		StudentGroup:      e.StudentGroup,
 		Title:             e.Title,
 		StartsAt:          e.StartsAt,
 		EndsAt:            e.EndsAt,

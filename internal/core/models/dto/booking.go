@@ -7,14 +7,15 @@ import (
 )
 
 type CreateBooking struct {
-	FirstName   *string
-	LastName    *string
-	SpaceID     int16
-	StartsAt    time.Time
-	EndsAt      time.Time
-	Title       string
-	Purpose     string
-	PeopleCount int
+	FirstName    *string
+	LastName     *string
+	SpaceID      int16
+	StartsAt     time.Time
+	EndsAt       time.Time
+	Title        string
+	Purpose      string
+	PeopleCount  int
+	StudentGroup string
 }
 
 type RescheduleBooking struct {
