@@ -87,8 +87,6 @@ func parseVKLaunchParams(header string, secret []byte, now time.Time) (int64, er
 			signed[key] = vals
 		}
 	}
-	// Encode сортирует ключи и кодирует значения: запятая становится %2C.
-	// QueryEscape пишет пробел как «+», VK подписывает %20.
 	payload := strings.ReplaceAll(signed.Encode(), "+", "%20")
 
 	mac := hmac.New(sha256.New, secret)

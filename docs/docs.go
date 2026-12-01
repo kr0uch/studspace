@@ -1532,11 +1532,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "first_name": {
-                    "description": "Имя для этой заявки; если не передано или null — из профиля. От 1 до 100 символов.",
                     "type": "string"
                 },
                 "last_name": {
-                    "description": "Фамилия для этой заявки; если не передана или null — из профиля. От 1 до 100 символов.",
                     "type": "string"
                 },
                 "people_count": {
@@ -1556,7 +1554,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "student_group": {
-                    "description": "Учебная группа, обязательное поле, от 1 до 100 символов.",
                     "type": "string",
                     "maxLength": 100,
                     "minLength": 1

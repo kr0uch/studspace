@@ -9,7 +9,6 @@ func normalizeBookingPhone(raw string) (string, bool) {
 		case r >= '0' && r <= '9', r == '+':
 			compact.WriteRune(r)
 		case r == ' ', r == '\u00a0', r == '(', r == ')', r == '-':
-			// Ignore phone formatting separators.
 		default:
 			return "", false
 		}

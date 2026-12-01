@@ -27,18 +27,14 @@ CREATE TABLE bookings (
     CHECK (status <> 'rejected' OR reject_reason_text IS NOT NULL),
     CHECK (status <> 'cancelled' OR (cancelled_by IS NOT NULL AND cancelled_at IS NOT NULL)),
 
-    -- Two admins cannot approve overlapping bookings for the same space.
     CONSTRAINT bookings_no_approved_overlap EXCLUDE USING gist (
         space_id WITH =,
         period WITH &&
     ) WHERE (status = 'approved')
 );
 
--- «Мои заявки»
 CREATE INDEX bookings_user_status_starts_idx ON bookings (user_id, status, starts_at DESC);
--- админские вкладки Новые / Одобренные / Отклонённые
 CREATE INDEX bookings_status_created_idx ON bookings (status, created_at);
--- расписание и поиск конфликтов, в том числе среди pending
 CREATE INDEX bookings_space_period_idx ON bookings USING gist (space_id, period);
 CREATE UNIQUE INDEX bookings_one_pending_reschedule_idx
     ON bookings (rescheduled_from_id)
