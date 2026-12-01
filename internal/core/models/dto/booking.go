@@ -16,6 +16,7 @@ type CreateBooking struct {
 	Purpose      string
 	PeopleCount  int
 	StudentGroup string
+	Phone        string
 }
 
 type RescheduleBooking struct {

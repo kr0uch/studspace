@@ -1273,6 +1273,9 @@ const docTemplate = `{
                 "people_count": {
                     "type": "integer"
                 },
+                "phone": {
+                    "type": "string"
+                },
                 "purpose": {
                     "type": "string"
                 },
@@ -1385,6 +1388,9 @@ const docTemplate = `{
                 },
                 "people_count": {
                     "type": "integer"
+                },
+                "phone": {
+                    "type": "string"
                 },
                 "purpose": {
                     "type": "string"
@@ -1518,6 +1524,7 @@ const docTemplate = `{
         "api.CreateBookingRequest": {
             "type": "object",
             "required": [
+                "phone",
                 "student_group"
             ],
             "properties": {
@@ -1534,6 +1541,10 @@ const docTemplate = `{
                 },
                 "people_count": {
                     "type": "integer"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "+79991234567"
                 },
                 "purpose": {
                     "type": "string"

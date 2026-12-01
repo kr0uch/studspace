@@ -15,7 +15,7 @@ import (
 
 func bookingColumns() []string {
 	return []string{
-		"booking_id", "user_id", "space_id", "first_name", "last_name", "patronymic", "occupation", "student_group", "title",
+		"booking_id", "user_id", "space_id", "first_name", "last_name", "patronymic", "occupation", "student_group", "phone", "title",
 		"starts_at", "ends_at", "purpose", "people_count", "status",
 		"reject_reason_title", "reject_reason_text", "decided_by", "decided_at",
 		"cancelled_by", "cancelled_at", "rescheduled_from_id", "created_at", "updated_at",
@@ -31,7 +31,7 @@ func TestBookingRepository_GetBookingByID(t *testing.T) {
 		mock.ExpectQuery(matchQuery(qBookingGetByID)).
 			WithArgs(int64(10)).
 			WillReturnRows(sqlmock.NewRows(bookingColumns()).AddRow(
-				int64(10), int64(1), int16(1), "Иван", "Иванов", nil, nil, "ИКБО-01-26", "Учёба",
+				int64(10), int64(1), int16(1), "Иван", "Иванов", nil, nil, "ИКБО-01-26", "+79991234567", "Учёба",
 				now, now.Add(time.Hour), "учёба", 2, "pending",
 				nil, nil, nil, nil,
 				nil, nil, nil, now, now,
@@ -42,6 +42,7 @@ func TestBookingRepository_GetBookingByID(t *testing.T) {
 		assert.Equal(t, int64(10), booking.BookingID)
 		assert.Equal(t, "учёба", booking.Purpose)
 		assert.Equal(t, "ИКБО-01-26", booking.StudentGroup)
+		assert.Equal(t, "+79991234567", booking.Phone)
 		assert.NoError(t, mock.ExpectationsWereMet())
 	})
 
@@ -60,7 +61,7 @@ func TestBookingRepository_GetBookingByID(t *testing.T) {
 
 func bookingRow(now time.Time, status string) *sqlmock.Rows {
 	return sqlmock.NewRows(bookingColumns()).AddRow(
-		int64(10), int64(1), int16(1), "Иван", "Иванов", nil, nil, "ИКБО-01-26", "Учёба",
+		int64(10), int64(1), int16(1), "Иван", "Иванов", nil, nil, "ИКБО-01-26", "+79991234567", "Учёба",
 		now.Add(time.Hour), now.Add(2*time.Hour), "учёба", 2, status,
 		nil, nil, nil, nil,
 		nil, nil, nil, now, now,
@@ -89,6 +90,7 @@ func TestBookingRepository_ApproveBooking(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "approved", string(booking.Status))
 		assert.Equal(t, "ИКБО-01-26", booking.StudentGroup)
+		assert.Equal(t, "+79991234567", booking.Phone)
 		assert.NoError(t, mock.ExpectationsWereMet())
 	})
 
@@ -144,6 +146,7 @@ func TestBookingRepository_RescheduleBooking(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "pending", string(booking.Status))
 	assert.Equal(t, "ИКБО-01-26", booking.StudentGroup)
+	assert.Equal(t, "+79991234567", booking.Phone)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -152,15 +155,16 @@ func TestBookingRepository_CreateBookingStudentGroup(t *testing.T) {
 		t.Run(group, func(t *testing.T) {
 			ctx := context.Background()
 			now := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
-			input := entities.Booking{UserID: 1, SpaceID: 1, FirstName: "Иван", LastName: "Иванов", Title: "Учёба", StartsAt: now, EndsAt: now.Add(time.Hour), Purpose: "учёба", PeopleCount: 2, StudentGroup: group}
+			input := entities.Booking{UserID: 1, SpaceID: 1, FirstName: "Иван", LastName: "Иванов", Title: "Учёба", StartsAt: now, EndsAt: now.Add(time.Hour), Purpose: "учёба", PeopleCount: 2, StudentGroup: group, Phone: "+79991234567"}
 			db, mock := newSQLMock(t)
 			value := group
-			mock.ExpectQuery(matchQuery(qBookingCreate)).WithArgs(input.UserID, input.SpaceID, input.FirstName, input.LastName, nil, nil, input.Title, input.StartsAt, input.EndsAt, input.Purpose, input.PeopleCount, value).
-				WillReturnRows(sqlmock.NewRows(bookingColumns()).AddRow(int64(10), input.UserID, input.SpaceID, input.FirstName, input.LastName, nil, nil, value, input.Title, input.StartsAt, input.EndsAt, input.Purpose, input.PeopleCount, "pending", nil, nil, nil, nil, nil, nil, nil, now, now))
+			mock.ExpectQuery(matchQuery(qBookingCreate)).WithArgs(input.UserID, input.SpaceID, input.FirstName, input.LastName, nil, nil, input.Title, input.StartsAt, input.EndsAt, input.Purpose, input.PeopleCount, value, input.Phone).
+				WillReturnRows(sqlmock.NewRows(bookingColumns()).AddRow(int64(10), input.UserID, input.SpaceID, input.FirstName, input.LastName, nil, nil, value, input.Phone, input.Title, input.StartsAt, input.EndsAt, input.Purpose, input.PeopleCount, "pending", nil, nil, nil, nil, nil, nil, nil, now, now))
 			mock.ExpectExec(matchQuery(qBookingInsertStatusLog)).WithArgs(int64(10), nil, "pending", input.UserID, nil).WillReturnResult(sqlmock.NewResult(1, 1))
 			got, err := NewBookingRepository(db).CreateBooking(ctx, input)
 			require.NoError(t, err)
 			assert.Equal(t, group, got.StudentGroup)
+			assert.Equal(t, input.Phone, got.Phone)
 			require.NoError(t, mock.ExpectationsWereMet())
 		})
 	}

@@ -16,6 +16,7 @@ RETURNING
     patronymic,
     occupation,
     student_group,
+    phone,
     title,
     starts_at,
     ends_at,

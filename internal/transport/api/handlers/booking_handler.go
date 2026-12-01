@@ -85,6 +85,7 @@ func (c *BookingController) CreateBookingHandler(w http.ResponseWriter, r *http.
 		Purpose:      in.Purpose,
 		PeopleCount:  in.PeopleCount,
 		StudentGroup: in.StudentGroup,
+		Phone:        in.Phone,
 	}, now)
 	if err != nil {
 		return err
