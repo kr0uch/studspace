@@ -1270,6 +1270,9 @@
                 "people_count": {
                     "type": "integer"
                 },
+                "phone": {
+                    "type": "string"
+                },
                 "purpose": {
                     "type": "string"
                 },
@@ -1382,6 +1385,9 @@
                 },
                 "people_count": {
                     "type": "integer"
+                },
+                "phone": {
+                    "type": "string"
                 },
                 "purpose": {
                     "type": "string"
@@ -1515,6 +1521,7 @@
         "api.CreateBookingRequest": {
             "type": "object",
             "required": [
+                "phone",
                 "student_group"
             ],
             "properties": {
@@ -1531,6 +1538,10 @@
                 },
                 "people_count": {
                     "type": "integer"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "+79991234567"
                 },
                 "purpose": {
                     "type": "string"

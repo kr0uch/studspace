@@ -52,13 +52,13 @@ func TestBookingService_CreateBookingApplicantName(t *testing.T) {
 				expected := entities.Booking{
 					UserID: actor.UserID, SpaceID: hall.SpaceID,
 					FirstName: tt.wantFirst, LastName: tt.wantLast,
-					Patronymic: actor.Patronymic, Occupation: actor.Occupation, StudentGroup: "ИКБО-01-26",
+					Patronymic: actor.Patronymic, Occupation: actor.Occupation, Phone: "+79991234567", StudentGroup: "ИКБО-01-26",
 					Title: "Учёба", Purpose: "Для команды", PeopleCount: 2,
 					StartsAt: starts, EndsAt: ends,
 				}
 				bookings.On("CreateBooking", ctx, expected).Return(&expected, nil)
 			}
-			got, err := NewBookingService(bookings, spaces, users, new(mockNotifyRepository)).CreateBooking(ctx, actor, dto.CreateBooking{StudentGroup: "ИКБО-01-26",
+			got, err := NewBookingService(bookings, spaces, users, new(mockNotifyRepository)).CreateBooking(ctx, actor, dto.CreateBooking{Phone: "+79991234567", StudentGroup: "ИКБО-01-26",
 				SpaceID: hall.SpaceID, StartsAt: starts, EndsAt: ends,
 				Title: "Учёба", Purpose: "Для команды", PeopleCount: 2,
 				FirstName: tt.first, LastName: tt.last,
@@ -155,7 +155,7 @@ func TestBookingService_CreateBooking(t *testing.T) {
 			tt.mockBehavior(spaces, bookings)
 
 			got, err := NewBookingService(bookings, spaces, new(mockUserRepository), new(mockNotifyRepository)).
-				CreateBooking(ctx, actor, dto.CreateBooking{StudentGroup: "ИКБО-01-26",
+				CreateBooking(ctx, actor, dto.CreateBooking{Phone: "+79991234567", StudentGroup: "ИКБО-01-26",
 					SpaceID: hall.SpaceID, StartsAt: starts, EndsAt: ends, Title: "Учёба", Purpose: "учёба", PeopleCount: tt.people,
 				}, now)
 			if tt.expectedError != nil {
@@ -448,7 +448,7 @@ func TestBookingService_StudentGroup(t *testing.T) {
 				bookings.On("ListOverlappingBookings", ctx, hall.SpaceID, starts, ends, (*int64)(nil)).Return([]entities.Booking{}, nil)
 				bookings.On("CreateBooking", ctx, mock.MatchedBy(func(b entities.Booking) bool { return b.StudentGroup == trimmed })).Return(&entities.Booking{StudentGroup: trimmed}, nil)
 			}
-			got, err := NewBookingService(bookings, spaces, new(mockUserRepository), new(mockNotifyRepository)).CreateBooking(ctx, actor, dto.CreateBooking{
+			got, err := NewBookingService(bookings, spaces, new(mockUserRepository), new(mockNotifyRepository)).CreateBooking(ctx, actor, dto.CreateBooking{Phone: "+79991234567",
 				SpaceID: hall.SpaceID, StartsAt: starts, EndsAt: ends, Title: "Учёба", Purpose: "учёба", PeopleCount: 2, StudentGroup: group,
 			}, now)
 			if invalid {
@@ -458,6 +458,54 @@ func TestBookingService_StudentGroup(t *testing.T) {
 			} else {
 				require.NoError(t, err)
 				assert.Equal(t, trimmed, got.StudentGroup)
+			}
+			bookings.AssertExpectations(t)
+			spaces.AssertExpectations(t)
+		})
+	}
+}
+
+func TestBookingService_CreateBookingPhone(t *testing.T) {
+	for _, tt := range []struct {
+		name, phone string
+		valid       bool
+	}{
+		{"canonical", "+79991234567", true},
+		{"eight prefix", "89991234567", true},
+		{"formatted", " 8 (999) 123-45-67 ", true},
+		{"formatted plus", "+7 (999) 123-45-67", true},
+		{"empty", "", false},
+		{"spaces", "   ", false},
+		{"short", "+7999123456", false},
+		{"long", "+799912345678", false},
+		{"letters", "+7999123456a", false},
+		{"foreign", "+19991234567", false},
+		{"bare seven", "79991234567", false},
+		{"extra plus", "+7999+1234567", false},
+		{"unicode digits", "+7９９９１２３４５６７", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.Background()
+			now := time.Date(2026, 11, 1, 10, 0, 0, 0, time.UTC)
+			starts, ends := tomorrowSlot(now)
+			actor, hall := testStudent(), testHall()
+			bookings, spaces := new(mockBookingRepository), new(mockSpaceRepository)
+			if tt.valid {
+				spaces.On("GetSpaceByID", ctx, hall.SpaceID).Return(&hall, nil)
+				bookings.On("CountPendingBookingsByUser", ctx, actor.UserID, now).Return(0, nil)
+				bookings.On("ListOverlappingBookings", ctx, hall.SpaceID, starts, ends, (*int64)(nil)).Return([]entities.Booking{}, nil)
+				bookings.On("CreateBooking", ctx, mock.MatchedBy(func(b entities.Booking) bool { return b.Phone == "+79991234567" })).Return(&entities.Booking{Phone: "+79991234567"}, nil)
+			}
+			got, err := NewBookingService(bookings, spaces, new(mockUserRepository), new(mockNotifyRepository)).CreateBooking(ctx, actor, dto.CreateBooking{
+				SpaceID: hall.SpaceID, StartsAt: starts, EndsAt: ends, Title: "Учёба", Purpose: "учёба", PeopleCount: 2, StudentGroup: "ИКБО-01-26", Phone: tt.phone,
+			}, now)
+			if tt.valid {
+				require.NoError(t, err)
+				assert.Equal(t, "+79991234567", got.Phone)
+			} else {
+				require.ErrorIs(t, err, errors.ErrValidation)
+				assert.Nil(t, got)
+				assert.Contains(t, errors.ParseHttpError(err).Details.(errors.ValidationDetails).Fields, "phone")
 			}
 			bookings.AssertExpectations(t)
 			spaces.AssertExpectations(t)

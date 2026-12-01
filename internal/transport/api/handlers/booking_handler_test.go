@@ -114,15 +114,15 @@ func TestBookingController_CreateBookingHandler(t *testing.T) {
 	user := testHandlerUser()
 	starts := time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)
 	ends := starts.Add(time.Hour)
-	body, _ := json.Marshal(api.CreateBookingRequest{StudentGroup: "ИКБО-01-26",
+	body, _ := json.Marshal(api.CreateBookingRequest{Phone: "+79991234567", StudentGroup: "ИКБО-01-26",
 		SpaceID: 1, StartsAt: starts, EndsAt: ends, Title: "Учёба", Purpose: "учёба", PeopleCount: 2,
 	})
-	created := &entities.Booking{BookingID: 10, UserID: 1, SpaceID: 1, StudentGroup: "ИКБО-01-26", Title: "Учёба", StartsAt: starts, EndsAt: ends, Purpose: "учёба", PeopleCount: 2, Status: entities.BookingStatusPending}
+	created := &entities.Booking{BookingID: 10, UserID: 1, SpaceID: 1, Phone: "+79991234567", StudentGroup: "ИКБО-01-26", Title: "Учёба", StartsAt: starts, EndsAt: ends, Purpose: "учёба", PeopleCount: 2, Status: entities.BookingStatusPending}
 
 	t.Run("success", func(t *testing.T) {
 		bookings := new(mockBookingService)
 		spaces := new(mockBookingSpaceService)
-		bookings.On("CreateBooking", mock.Anything, *user, dto.CreateBooking{StudentGroup: "ИКБО-01-26",
+		bookings.On("CreateBooking", mock.Anything, *user, dto.CreateBooking{Phone: "+79991234567", StudentGroup: "ИКБО-01-26",
 			SpaceID: 1, StartsAt: starts, EndsAt: ends, Title: "Учёба", Purpose: "учёба", PeopleCount: 2,
 		}, mock.AnythingOfType("time.Time")).Return(created, nil)
 		spaces.On("GetSpaceByID", mock.Anything, int16(1)).Return(&entities.Space{SpaceID: 1, Name: "A"}, nil)
@@ -136,6 +136,7 @@ func TestBookingController_CreateBookingHandler(t *testing.T) {
 		var response api.Booking
 		require.NoError(t, json.NewDecoder(w.Body).Decode(&response))
 		assert.Equal(t, "ИКБО-01-26", response.StudentGroup)
+		assert.Equal(t, "+79991234567", response.Phone)
 		bookings.AssertExpectations(t)
 	})
 
@@ -176,7 +177,7 @@ func TestBookingController_CreateBookingHandlerApplicantName(t *testing.T) {
 				if tt.last != nil {
 					last = *tt.last
 				}
-				bookings.On("CreateBooking", mock.Anything, *user, dto.CreateBooking{StudentGroup: "ИКБО-01-26",
+				bookings.On("CreateBooking", mock.Anything, *user, dto.CreateBooking{Phone: "+79991234567", StudentGroup: "ИКБО-01-26",
 					FirstName: tt.first, LastName: tt.last,
 				}, mock.AnythingOfType("time.Time")).Return(&entities.Booking{
 					BookingID: 10, UserID: user.UserID, SpaceID: 1,
@@ -184,9 +185,9 @@ func TestBookingController_CreateBookingHandlerApplicantName(t *testing.T) {
 				}, nil)
 				spaces.On("GetSpaceByID", mock.Anything, int16(1)).Return(&entities.Space{SpaceID: 1}, nil)
 			}
-			body := `{"student_group":"ИКБО-01-26"}`
+			body := `{"phone":"+79991234567","student_group":"ИКБО-01-26"}`
 			if tt.body != `{}` {
-				body = `{"student_group":"ИКБО-01-26",` + tt.body[1:]
+				body = `{"phone":"+79991234567","student_group":"ИКБО-01-26",` + tt.body[1:]
 			}
 			req := httptest.NewRequest(http.MethodPost, "/bookings", bytes.NewBufferString(body))
 			req = req.WithContext(web.ContextWithUser(req.Context(), user))
@@ -349,6 +350,37 @@ func TestBookingController_CreateBookingHandlerMissingStudentGroup(t *testing.T)
 			req = req.WithContext(web.ContextWithUser(req.Context(), user))
 			err := NewBookingController(bookings, new(mockBookingSpaceService), new(mockBookingUserService)).CreateBookingHandler(httptest.NewRecorder(), req)
 			require.ErrorIs(t, err, errors.ErrValidation)
+			bookings.AssertExpectations(t)
+		})
+	}
+}
+
+func TestBookingController_CreateBookingHandlerPhone(t *testing.T) {
+	for _, tt := range []struct {
+		body, phone string
+		badRequest  bool
+	}{
+		{body: `{}`},
+		{body: `{"phone":null}`},
+		{body: `{"phone":""}`},
+		{body: `{"phone":"8 (999) 123-45-67"}`, phone: "8 (999) 123-45-67"},
+		{body: `{"phone":89991234567}`, badRequest: true},
+	} {
+		t.Run(tt.body, func(t *testing.T) {
+			user := testHandlerUser()
+			bookings := new(mockBookingService)
+			if !tt.badRequest {
+				bookings.On("CreateBooking", mock.Anything, *user, mock.MatchedBy(func(in dto.CreateBooking) bool { return in.Phone == tt.phone }), mock.Anything).
+					Return(nil, errors.Validation(map[string]string{"phone": "test service validation"}))
+			}
+			req := httptest.NewRequest(http.MethodPost, "/bookings", bytes.NewBufferString(tt.body))
+			req = req.WithContext(web.ContextWithUser(req.Context(), user))
+			err := NewBookingController(bookings, new(mockBookingSpaceService), new(mockBookingUserService)).CreateBookingHandler(httptest.NewRecorder(), req)
+			if tt.badRequest {
+				require.ErrorIs(t, err, errors.ErrBadRequest)
+			} else {
+				require.ErrorIs(t, err, errors.ErrValidation)
+			}
 			bookings.AssertExpectations(t)
 		})
 	}

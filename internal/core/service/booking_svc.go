@@ -80,6 +80,10 @@ func (s *BookingService) CreateBooking(ctx context.Context, actor entities.User,
 	if n := utf8.RuneCountInString(in.StudentGroup); n < 1 || n > 100 {
 		fields["student_group"] = "от 1 до 100 символов"
 	}
+	phone, validPhone := normalizeBookingPhone(in.Phone)
+	if !validPhone {
+		fields["phone"] = "укажите номер: +7 или 8 и 10 цифр"
+	}
 	if len(fields) > 0 {
 		return nil, errors.Validation(fields)
 	}
@@ -118,6 +122,7 @@ func (s *BookingService) CreateBooking(ctx context.Context, actor entities.User,
 		Patronymic:   actor.Patronymic,
 		Occupation:   actor.Occupation,
 		StudentGroup: in.StudentGroup,
+		Phone:        phone,
 		Title:        in.Title,
 		StartsAt:     in.StartsAt,
 		EndsAt:       in.EndsAt,

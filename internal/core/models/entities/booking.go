@@ -63,6 +63,7 @@ type Booking struct {
 	Patronymic        null.String
 	Occupation        null.String
 	StudentGroup      string
+	Phone             string
 	Title             string
 	StartsAt          time.Time
 	EndsAt            time.Time

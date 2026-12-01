@@ -10,8 +10,9 @@ INSERT INTO bookings (
     ends_at,
     purpose,
     people_count,
-    student_group
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+    student_group,
+    phone
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 RETURNING
     booking_id,
     user_id,
@@ -21,6 +22,7 @@ RETURNING
     patronymic,
     occupation,
     student_group,
+    phone,
     title,
     starts_at,
     ends_at,
